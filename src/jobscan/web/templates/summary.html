@@ -16,7 +16,13 @@
     {% for p in portals %}<a class="chip-link{% if portal == p %} on{% endif %}" href="{{ url_for('summary', portal=p) }}">{{ p }}</a>{% endfor %}
   </p>
   {% from "_notices.html" import show_notices %}{{ show_notices(notices, url_for('summary')) }}
-  {% if site_attention and (not portal or portal == 'Company sites') %}<p class="notice"><strong>Needs attention ({{ site_attention | length }}):</strong> {% for name, note in site_attention %}{{ name }}: {{ note }}{% if not loop.last %}; {% endif %}{% endfor %}. Fix the link under Config, Company sites, then run <code>jobscan sites</code>.</p>{% endif %}
+  {% if site_attention and (not portal or portal == 'Company sites') %}
+  <form method="post" action="{{ url_for('dismiss_notice') }}" class="notice" data-notice>
+    <span><strong>Needs attention ({{ site_attention | length }}):</strong> {% for name, note in site_attention %}{{ name }}: {{ note }}{% if not loop.last %}; {% endif %}{% endfor %}. Fix the link under Config, Company sites, then run <code>jobscan sites</code>.</span>
+    <input type="hidden" name="kind" value="sites">
+    <input type="hidden" name="next" value="{{ url_for('summary', portal=portal or None) }}">
+    <button type="submit" class="notice-x" title="Close this notice" aria-label="Close this notice">&#10005;</button>
+  </form>{% endif %}
   {% if latest_run and latest_run.status == 'running' %}<p class="muted scan-state">
     <strong>Scan running:</strong> {{ latest_run.keywords_done }} of {{ latest_run.keywords_total }} keywords done,
     {{ latest_run.new_roles }} new roles so far, started {{ latest_run.started_on | ist }} IST ({{ elapsed(latest_run.started_on) }}).

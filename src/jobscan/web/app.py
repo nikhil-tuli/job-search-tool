@@ -971,6 +971,23 @@ def create_app(
             f"follow:{r.portal}|{r.job_id}|{r.follow_up_on}": r.key for r in store.list_roles(flt)
         }
 
+    def site_failure_keys() -> dict[str, str]:
+        """Failed company sites, keyed by name and last run time (a new run is a new key)."""
+        return {
+            c.name: f"site:{c.name}|{c.last_run_on}"
+            for c in store.list_sites()
+            if c.enabled and c.last_status == "failed"
+        }
+
+    def open_site_failures() -> list[tuple[str, str]]:
+        """Failed company sites you have not closed the notice for."""
+        keys, closed = site_failure_keys(), store.dismissed_notices()
+        return [
+            (c.name, c.last_note)
+            for c in store.list_sites()
+            if c.name in keys and keys[c.name] not in closed
+        ]
+
     def naukri_key() -> str | None:
         latest = store.latest_run(PORTAL_NAUKRI)
         return None if latest is None or reminder_text(store) is None else f"naukri:{latest.id}"
@@ -1002,6 +1019,8 @@ def create_app(
             keys = [key] if key else []
         elif kind == "followup":
             keys = list(follow_up_keys())
+        elif kind == "sites":
+            keys = list(site_failure_keys().values())
         else:
             abort(400, "Unknown notice")
         store.dismiss_notices(keys, to_iso(now_ist()))
@@ -1791,11 +1810,7 @@ def create_app(
             naukri_latest=store.latest_run(PORTAL_NAUKRI),
             linkedin_latest=store.latest_run(PORTAL_LINKEDIN),
             sites_latest=store.latest_run(PORTAL_SITES),
-            site_attention=[
-                (c.name, c.last_note)
-                for c in store.list_sites()
-                if c.enabled and c.last_status == "failed"
-            ],
+            site_attention=open_site_failures(),
             scans=scans_by_day(store.list_runs(200, portal or None)),
             latest_run=store.latest_run(portal or PORTAL_LINKEDIN),
             elapsed=schedule_module.elapsed_text,

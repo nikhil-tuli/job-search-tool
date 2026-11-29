@@ -1342,3 +1342,11 @@ Interview tracing details: `docs/INTERVIEW_PREP_REQUIREMENTS.md`, section 4.M.
 - **Unchanged:** the Fit filter in the filter bar, and the "Fit filter" line in the side panel (which still says Eligible or lists the reasons).
 - **Sorting:** Score sorting works as before. Excluded roles with no score sort last. An old `sort=fit` link falls back to the default order.
 - **Live updates:** the tag in the Score cell refreshes after a status save or a panel save, as the old Fit cell did.
+
+## Round 33: Closable "Needs attention" on Summary (built)
+
+- **One ✕ for the whole notice** (same behaviour as the other notices). The text is unchanged.
+- **Failure identity:** a company site plus the time of its last run.
+- **After closing:** the notice stays hidden, also after a reload or restart (saved in the database).
+- **Shows again only when a site fails in a new run.** Then only the sites that failed in that new run are listed, with the right count. A site not re-run stays hidden. A fixed site is not listed.
+- **Unchanged:** the "Needs attention" filter in the Company sites list, and the notice shows on Summary only.

@@ -1183,3 +1183,31 @@ def test_survey_without_unsupported_companies(db_path: Path) -> None:
     code = main(["--db", str(db_path), "sites", "--survey"], out=out, sleep=lambda s: None)
     assert code == EXIT_USAGE
     assert "No unsupported company" in out.getvalue()
+
+
+def test_closing_needs_attention_hides_it_until_a_new_run_fails(
+    store: Store, client: FlaskClient
+) -> None:
+    for name in ("Alpha", "Beta"):
+        store.upsert_site(name, f"https://jobs.lever.co/{name}", "lever", "x|y", "")
+    ids = {c.name: c.id for c in store.list_sites()}
+
+    def fail(name: str, when: str) -> None:
+        store.record_site_result(ids[name], "failed", "Link not found (404).", 0)
+        store._conn.execute(
+            "UPDATE sites_companies SET last_run_on = ? WHERE id = ?", (when, ids[name])
+        )
+
+    fail("Alpha", "2026-11-28T10:00:00+05:30")
+    fail("Beta", "2026-11-28T10:00:00+05:30")
+    assert "Needs attention (2)" in page(client, "/summary")
+    assert client.post("/notices/dismiss", data={"kind": "sites"}).status_code == 302
+    assert "Needs attention" not in page(client, "/summary")
+    assert "Needs attention" not in page(client, "/summary")  # stays closed on reload
+    fail("Beta", "2026-11-29T10:00:00+05:30")  # next run fails again for one site only
+    summary = page(client, "/summary")
+    assert "Needs attention (1)" in summary
+    assert "Beta:" in summary
+    assert "Alpha:" not in summary
+    store.record_site_result(ids["Beta"], "ok", "", 3)  # a fixed site is not listed
+    assert "Needs attention" not in page(client, "/summary")
